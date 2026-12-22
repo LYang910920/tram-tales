@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#164c43">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: data:; connect-src 'self' blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'none'; worker-src 'self' blob:">
+<title>叮叮，来我家！</title>
+<link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./apple-180.png"><link rel="manifest" href="./manifest.webmanifest">
+<style>
+*{box-sizing:border-box}
+html{min-height:100%;background:#f9f2df;color:#184d43;font:17px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:26px 15px;background:radial-gradient(ellipse at 52% 34%,#fffdf6 14%,transparent 73%),linear-gradient(160deg,#fbf3dd,#efe6cc)}
+main{position:relative;text-align:center;width:min(95vw,555px);background:#fffaf0;border-radius:27px 27px 23px 23px;box-shadow:0 1px 0 1px #9c7c4933,0 5px 0 0 #f5e9ce,0 7px 0 #a0764228,0 18px 65px #62471d20;overflow:hidden}
+#view{position:relative;width:100%;aspect-ratio:1.89;overflow:hidden;background:linear-gradient(transparent,#fffaf0),#f4e8d2}
+#view img{display:block;position:absolute;height:100%;right:-2%;mask-image:linear-gradient(black 80%,transparent);-webkit-mask-image:linear-gradient(black 80%,transparent)}
+#top{display:flex;justify-content:space-between;padding:13px 20px 0;align-items:center}
+#top b{font-size:14px;letter-spacing:.1em;color:#90542e}
+#lang{position:relative;cursor:pointer;font-size:.85rem;line-height:2;color:#285c50;border:none;background:transparent}
+main:before{content:'';display:block;height:8px;background:repeating-linear-gradient(90deg,#fff5 0 11px,transparent 11px 22px),#2d5e78}
+article{padding:0 clamp(20px,6vw,40px) 29px;position:relative;margin-top:-23px}
+h1{font-family:"Songti SC","STSong",serif;font-size:clamp(28px,6vw,39px);letter-spacing:.04em;line-height:1.25;margin:0 0 12px}
+p{line-height:1.65;margin:0 auto 1em;max-width:24em;font-size:16px}
+form{margin:auto;max-width:390px}
+input,button{font:inherit;touch-action:manipulation}
+input{border:1px solid #bfbea8;color:#234237;border-radius:15px;background:#fffefa;padding:.68em .95em;display:block;width:100%;font-size:16px;margin-bottom:12px}
+#go,#again{background:#155746;border:0;border-radius:50px;padding:.6em 1.65em;color:white;font-weight:700;min-width:54%;box-shadow:0 3px 0 #10382e;cursor:pointer}
+#go:active,#again:active{transform:translateY(2px);box-shadow:none}
+#train:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px;height:29px}
+#train i{width:8px;height:8px;border-radius:50%;background:#c48235;animation:ride 1.15s ease-in-out infinite alternate}
+#train i+i{animation-delay:.3s}#train i+i+i{animation-delay:.6s}
+@keyframes ride{0%,20%{transform:translateY(0);opacity:.4}100%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){#train i{animation:none}}
+@media(max-height:525px) and (min-width:670px){#view{width:42%;float:left;aspect-ratio:.89}article{width:58%;margin:8px 0 0 auto;padding:10px 20px 18px}main{width:min(94vw,760px)}h1{font-size:28px}}
+</style></head><body>
+<main>
+<div id="top"><b id="label">一张家庭车票</b><button id="lang" hidden>English</button></div>
+<div id="view"><img src="./welcome.webp" alt=""></div>
+<article>
+<h1 id="title">叮叮，来我家！</h1>
+<p id="line" role="status" aria-live="polite">小电车正在来接你…</p>
+<div id="train" aria-hidden="true"><i></i><i></i><i></i></div>
+<form id="open" hidden><input id="link" aria-label="家庭邀请链接" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴完整邀请链接" maxlength="900">
+<button id="go" type="submit">进家门</button></form>
+<button id="again" hidden>再试一次</button>
+<noscript>请用支持 JavaScript 的浏览器打开。</noscript>
+</article>
+</main>
+<script>;(()=>{
+'use strict'
+const entry='8abb386267a3e90289c9b9a8b70739c6', by=id=>document.getElementById(id), vault='dd-ticket-1', files='dd-travel-files-1'
+let english=/^en\b/i.test(navigator.language), state='coming', currentKey, remembered=false
+let index={},loaded=false, sync=false, ready=false, statusCallback=()=>{},lastReport=null
+const messages={
+ coming:['小电车正在来接你…','Here comes the tram…'],
+ paste:['请打开家人发来的完整邀请链接，或把链接粘贴在这里。','Open your invitation from the family, or paste the full link here.'],
+ incomplete:['车票好像少了一截。请复制家人发来的完整链接，连同 # 后面的部分一起粘贴。','Part of the invitation is missing. Include everything after the # as well.'],
+ wrong:['这张车票没能开门。请试试家人最近发来的完整链接。','This ticket didn’t open the door. Try the most recent invitation.'],
+ slow:['画册还在路上，稍等一会儿…','Your storybook is on its way…'],
+ retry:['这次没连上小电车。请看看网络，或用手机自带的浏览器再试一次。','We couldn’t reach the tram. Check your connection or try your main browser.'],
+ old:['请用较新版本的 Safari、Chrome 或 Edge 打开这张车票。','Please open this ticket in a recent version of Safari, Chrome or Edge.'],
+ start:['拿好车票，小电车出发啦！','Tickets ready. Off we go!']
+}
+function say(s){
+ state=s
+ if(loaded)return
+ const i=+english
+ document.documentElement.lang=english?'en':'zh-Hans'
+ by('label').textContent=['一张家庭车票','FAMILY TICKET'][i]
+ by('title').textContent=['叮叮，来我家！','Ding Ding! Come over!'][i]
+ by('lang').hidden=false
+ by('lang').textContent=english?'中文':'English'
+ by('line').textContent=messages[s][i]
+ by('link').placeholder=['粘贴完整邀请链接','Paste the full invitation'][i]
+ by('link').setAttribute('aria-label',by('link').placeholder)
+ by('go').textContent=['进家门','Come in'][i]
+ by('again').textContent=['再试一次','Try again'][i]
+ by('open').hidden=!['wrong','incomplete','paste'].includes(s)
+ by('again').hidden=s!=='retry'
+ by('train').hidden=!['coming','slow','start'].includes(s)
+}
+by('lang').onclick=()=>{english=!english;say(state)}
+let inMemory=''
+by('again').onclick=()=>inMemory?begin(inMemory):location.reload()
+by('open').onsubmit=e=>{
+ e.preventDefault()
+ let raw=by('link').value.trim()
+ try{
+  if(/^[\w-]{43}$/.test(raw))raw='#'+raw
+  const u=new URL(raw,location.href)
+  if(u.origin!==location.origin||!/^#[\w-]{43}$/.test(u.hash))throw Error()
+  by('link').value=''
+  begin(u.hash.slice(1))
+ }catch{say('incomplete')}
+}
+const storeKey=(op,value)=>new Promise((resolve,reject)=>{
+ const open=indexedDB.open(vault,1)
+ open.onupgradeneeded=()=>open.result.createObjectStore('keys')
+ open.onerror=open.onblocked=()=>reject(Error())
+ open.onsuccess=()=>{
+  const db=open.result
+  try{
+   const tx=db.transaction('keys',op==='get'?'readonly':'readwrite'),s=tx.objectStore('keys')
+   const request=op==='get'?s.get('saved'):op==='put'?s.put(value,'saved'):s.delete('saved')
+   tx.oncomplete=()=>{db.close();resolve(request.result)}
+   tx.onerror=tx.onabort=()=>{db.close();reject(Error())}
+  }catch(e){db.close();reject(e)}
+ }
+})
+const path=id=>new URL('./d/'+id+'.bin',location.href).href
+const cache=async()=>{try{return await caches.open(files)}catch{return null}}
+const inflight=new Map()
+async function getResponse(url){
+ const c=await cache()
+ const had=await c?.match(url)
+ if(had)return had
+ for(let i=0;i<3;i++){
+  const ctl=new AbortController(),alarm=setTimeout(()=>ctl.abort(),i?31000:17000)
+  try{
+   const r=await fetch(url,{signal:ctl.signal,credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer'})
+   if(!r.ok||/text\/html/i.test(r.headers.get('content-type')))throw Error()
+   const b=await r.arrayBuffer()
+   if(b.byteLength<29)throw Error()
+   const response=new Response(b,{headers:{'Content-Type':'application/octet-stream'}})
+   if(c)await c.put(url,response.clone()).catch(()=>{})
+   return response
+  }catch(e){if(i===2||!navigator.onLine)throw e}
+  finally{clearTimeout(alarm)}
+ }
+}
+async function take(id){
+ if(!/^[a-f0-9]{32}$/.test(id))throw Error()
+ const url=path(id)
+ const buf=await (await getResponse(url)).arrayBuffer()
+ try{return await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},currentKey,new Uint8Array(buf,12))}
+ catch(e){await (await cache())?.delete(url).catch(()=>{});throw e}
+}
+function get(id){
+ if(!inflight.has(id))inflight.set(id,take(id).finally(()=>inflight.delete(id)))
+ return inflight.get(id)
+}
+const blobs=new Map(), audioLists=new Map()
+async function file(ref){
+ if(!ref?.startsWith('/p/'))return ref
+ const id=ref.slice(3)
+ if(!index.assets[id])throw Error()
+ if(!blobs.has(id)){
+  const source=await get(id)
+  if(!blobs.has(id))blobs.set(id,URL.createObjectURL(new Blob([source],{type:index.assets[id]})))
+ }
+ return blobs.get(id)
+}
+async function audio(ref){
+ const [,,id,a,n]=ref.split('/')
+ let buf=audioLists.get(id)
+ if(!buf)buf=await get(id)
+ audioLists.delete(id)
+ audioLists.set(id,buf)
+ while(audioLists.size>12)audioLists.delete(audioLists.keys().next().value)
+ return buf.slice(+a,+a+ +n)
+}
+const prefix='data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=#ticket-'
+const wait=new Set()
+let patching=false
+function applyImages(){
+ patching=false
+ for(const node of document.querySelectorAll('[href*="#ticket-"],[src*="#ticket-"],[style*="#ticket-"]')){
+  for(const attr of ['src','href','style']){
+   const value=node.getAttribute(attr)
+   if(!value?.includes(prefix))continue
+   const fixed=value.replace(/data:image\/gif;base64,[\w/+]+=*#ticket-([a-f0-9]{32})/g,(match,id)=>blobs.get(id)||match)
+   if(value!==fixed)node.setAttribute(attr,fixed)
+  }
+ }
+}
+function requestPaint(){
+ if(!patching){patching=true;queueMicrotask(applyImages)}
+}
+function pic(ref){
+ const id=ref.slice(3)
+ if(blobs.has(id))return blobs.get(id)
+ if(!wait.has(id)){
+  wait.add(id)
+  file(ref).then(requestPaint,()=>{
+   const line=by('notice')
+   if(line)line.textContent=locale()?'Still waiting for a picture. Tap to try again.':'有幅画还没到。联网后点一下，再看一眼。'
+   const retry=()=>{pic(ref);removeEventListener('online',retry);document.removeEventListener('pointerup',retry)}
+   addEventListener('online',retry,{once:true})
+   document.addEventListener('pointerup',retry,{once:true})
+  }).finally(()=>wait.delete(id))
+ }
+ return prefix+id
+}
+function locale(){return typeof DDUILang!=='undefined'?DDUILang.en():english}
+function report(c,e,ok=false){
+ lastReport=[c,e,ok];statusCallback({text:locale()?e:c,ready:ok})
+}
+function label(){
+ const b=by('dd-ticket-action')
+ if(b)b.textContent=remembered?(locale()?'Forget on this device':'从这台设备移除车票'):(locale()?'Remember this device':'在这台设备记住车票')
+}
+function options(){
+ const en=locale()
+ return '<div class="dpn-note"><p>'+(en?'Keep your ticket only on your own device. Anyone with the full link can open this story.':'只有自己的设备才适合记住车票。拿到完整链接的人都能打开这本画册。')+'</p><button type="button" id="dd-ticket-action">'+(remembered?(en?'Forget on this device':'从这台设备移除车票'):(en?'Remember this device':'在这台设备记住车票'))+'</button></div>'
+}
+async function refresh(){
+ if(sync)return
+ const c=await cache()
+ if(!c||!ready)return report('可以在线玩。离线时请用支持离线保存的浏览器打开。','Online play is ready. Offline play requires browser storage.')
+ const saved=new Set((await c.keys()).map(r=>r.url))
+ const ids=[entry,...Object.keys(index.sizes)]
+ const done=ids.filter(k=>saved.has(path(k))).length
+ const mb=Math.ceil(ids.reduce((s,v)=>s+(saved.has(path(v))?0:index.sizes[v]||0),0)/1e6)
+ if(done===ids.length)return report('整本画册已经存好。请保留完整链接，或在自己的设备上记住车票。','Saved for offline play. Keep the full invitation, or remember your ticket here.',true)
+ report('玩过的画面会自动保存。点“修复离线包”再下载约 '+mb+' MB，就能离线玩整本。','Visited scenes save as you play. Use Repair to download the remaining '+mb+' MB for offline play.')
+}
+async function repair(){
+ if(sync)return
+ if(!ready)return refresh()
+ sync=true
+ try{
+  const c=await cache()
+  if(!c)throw Error()
+  const saved=new Set((await c.keys()).map(r=>r.url))
+  const pending=[entry,...Object.keys(index.sizes)].filter(id=>!saved.has(path(id)))
+  const n=pending.length
+  let count=0
+  const progress=()=>report('正在准备离线画册 '+count+' / '+n,'Saving for offline play '+count+' / '+n)
+  progress()
+  async function next(){
+   while(pending.length){
+    const k=pending.pop()
+    try{await get(k);if(!await c.match(path(k)))throw Error()}
+    catch{pending.length=0;throw Error()}
+    count++
+    if(count%5===0)progress()
+   }
+  }
+  const out=await Promise.allSettled([next(),next(),next()])
+  if(out.some(i=>i.status!=='fulfilled'))throw Error()
+  sync=false
+  await refresh()
+ }catch{report('还没存完。请检查网络和设备空间，稍后可以接着下载。','Download paused. Check storage and connection, then resume.')}
+ finally{sync=false}
+}
+function setup(callback){
+ statusCallback=callback
+ document.addEventListener('click',async e=>{
+  if(e.target.id!=='dd-ticket-action')return
+  const b=e.target
+  b.disabled=true
+  try{
+   if(remembered){
+    await storeKey('delete');remembered=false
+    try{sessionStorage.removeItem(vault)}catch{}
+    report('车票已移除。关掉这一页后，请用完整链接重新打开。','Ticket removed. After closing, open the full invitation to return.')
+   }else{
+    await storeKey('put',currentKey);remembered=true
+    report('车票存在这台设备上了。','This device now remembers your ticket.',true)
+   }
+   label()
+  }catch{report('这里无法保存车票。请保留原链接。','Unable to save. Please keep your invitation.')}
+  finally{b.disabled=false}
+ })
+ if('serviceWorker'in navigator){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async()=>{
+   ready=true
+   const c=await cache(),wanted=new Set([entry,...Object.keys(index.sizes)].map(path))
+   if(c)for(const r of await c.keys())if(!wanted.has(r.url))await c.delete(r)
+   refresh()
+  }).catch(()=>refresh())
+ }
+ refresh()
+}
+async function openBook(body){
+ const doc=new DOMParser().parseFromString(body,'text/html')
+ const scripts=Array.from(doc.querySelectorAll('script'),s=>{const code=s.textContent;s.remove();return code})
+ if(!scripts.length||!doc.getElementById('stage'))throw Error()
+ window.DDInstall=Object.freeze({setup,refresh,repair,options})
+ window.DDWeb=Object.freeze({pic,file,audio})
+ for(const tag of document.querySelectorAll('head style,head title'))tag.remove()
+ for(const tag of doc.head.querySelectorAll('style,title'))document.head.append(tag)
+ document.documentElement.lang='zh-CN'
+ document.body.replaceWith(doc.body)
+ loaded=true
+ const observer=new MutationObserver(list=>{
+  for(const r of list){
+   if(r.type==='attributes'){
+    if(r.target.getAttribute(r.attributeName)?.includes(prefix)){requestPaint();return}
+   }else for(const el of r.addedNodes)if(el.nodeType===1&&el.tagName!=='SCRIPT'&&(el.matches('[href*="#ticket-"],[src*="#ticket-"],[style*="#ticket-"]')||el.querySelector('[href*="#ticket-"],[src*="#ticket-"],[style*="#ticket-"]'))){requestPaint();return}
+  }
+ })
+ observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['href','src']})
+ function showProblem(){
+  if(!by('stage')?.children.length){
+   const p=document.createElement('p'),b=document.createElement('button')
+   p.style.cssText='padding:36px;text-align:center'
+   p.textContent=english?'Please try again in a recent browser. ':'画册没有打开，请用新版浏览器再试。'
+   b.textContent=english?'Retry':'重新打开';b.onclick=()=>location.reload()
+   p.append(b);document.body.prepend(p)
+  }
+ }
+ setTimeout(showProblem,3000)
+ for(const code of scripts){
+  const el=document.createElement('script')
+  el.textContent=code
+  document.body.append(el)
+  el.remove()
+ }
+}
+async function begin(token){
+ if(loaded)return
+ if(token){
+  inMemory=token
+  history.replaceState(null,'',location.pathname)
+ }
+ if(!window.crypto?.subtle||!window.DecompressionStream)return say('old')
+ say('coming')
+ const slow=setTimeout(()=>say('slow'),4300)
+ try{
+  if(token&&!/^[\w-]{43}$/.test(token))return say('incomplete')
+  const kept=await Promise.race([storeKey('get').catch(()=>null),new Promise(r=>setTimeout(r,1100))])
+  remembered=!!kept
+  if(!token&&!kept){try{token=sessionStorage.getItem(vault)}catch{}}
+  if(token){
+   const raw=Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')+'='),i=>i.charCodeAt(0))
+   currentKey=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+  }else if(kept)currentKey=kept
+  else return say('paste')
+  const compressed=await get(entry)
+  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const {html,...meta}=await new Response(stream).json()
+  index=meta
+  say('start')
+  if(token)try{sessionStorage.setItem(vault,token)}catch{}
+  inMemory=''
+  for(const ref of index.warm)file(ref).catch(()=>{})
+  await openBook(html)
+ }catch(e){
+  if(e.name==='OperationError'){
+   try{sessionStorage.removeItem(vault)}catch{}
+   if(!token&&remembered)await storeKey('delete').catch(()=>{})
+   say('wrong')
+  }else say('retry')
+ }finally{clearTimeout(slow)}
+}
+begin(location.hash.slice(1))
+})()
+
+</script>
+</body></html>

@@ -1,0 +1,16 @@
+{
+  "name": "叮叮，来我家！",
+  "short_name": "叮叮",
+  "description": "坐上小电车，一起去墨尔本、重庆、大连和庄河玩。",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff7e8",
+  "theme_color": "#165d54",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
