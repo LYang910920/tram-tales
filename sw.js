@@ -1,5 +1,5 @@
 'use strict'
-const version='dd-journey-5666470c40a66bd7'
+const version='dd-journey-e9d128b2bbf5c50f'
 const shell=['./index.html',...["apple-180.png","icon-192.png","icon-512.png","manifest.webmanifest","welcome.webp"]]
 const home=new URL('./index.html',self.location).href
 const paths=new Set(shell.map(p=>new URL(p,self.location).href))
@@ -16,7 +16,10 @@ self.addEventListener('fetch',e=>{
  const r=e.request
  const u=new URL(r.url)
  if(r.method!=='GET'||u.origin!==self.location.origin)return
- if(r.mode==='navigate'&&(u.href.split('?')[0]===self.registration.scope||u.href.split('?')[0]===home)){
+ // Navigation requests can carry a fragment in some WebViews. Match the
+ // shell independently of both query parameters and the invitation.
+ u.search='';u.hash=''
+ if(r.mode==='navigate'&&(u.href===self.registration.scope||u.href===home)){
   e.respondWith((async()=>{
    const c=await caches.open(version)
    try{

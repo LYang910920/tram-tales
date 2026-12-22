@@ -49,7 +49,8 @@ input{border:1px solid #bfbea8;color:#234237;border-radius:15px;background:#fffe
 </main>
 <script>;(()=>{
 'use strict'
-const entry='8abb386267a3e90289c9b9a8b70739c6', by=id=>document.getElementById(id), vault='dd-ticket-1', files='dd-travel-files-1'
+const latest='10a9f48046894bdb46e1a360bcde5730',prior='8abb386267a3e90289c9b9a8b70739c6', by=id=>document.getElementById(id), vault='dd-ticket-1', files='dd-travel-files-1'
+let entry=latest
 let english=/^en\b/i.test(navigator.language), state='coming', currentKey, remembered=false
 let index={},loaded=false, sync=false, ready=false, statusCallback=()=>{},lastReport=null
 const messages={
@@ -110,6 +111,67 @@ const storeKey=(op,value)=>new Promise((resolve,reject)=>{
 })
 const path=id=>new URL('./d/'+id+'.bin',location.href).href
 const cache=async()=>{try{return await caches.open(files)}catch{return null}}
+
+
+const pin=files+':ready:'+location.pathname.replace(/index\.html$/,'')
+function savedEntry(){
+ try{return localStorage.getItem(pin)||prior}catch{return prior}
+}
+// Only a manifest authenticated with the invitation can supply a document
+// or a file list. The marker itself holds an opaque ID, never a ticket.
+async function manifest(id){
+ const raw=await get(id)
+ const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))
+ const book=await new Response(stream).json()
+ if(typeof book.html!=='string'||!book.sizes||!book.assets)throw Error()
+ return book
+}
+async function offlineEdition(){
+ const id=savedEntry()
+ if(!id||id===latest||!/^[a-f0-9]{32}$/.test(id))return
+ const c=await cache()
+ if(!c||!await c.match(path(id)))return
+ const book=await manifest(id),names=new Set((await c.keys()).map(r=>r.url))
+ if(!Object.keys(book.sizes).every(i=>names.has(path(i))))return
+ entry=id
+ return book
+}
+async function edition(){
+ entry=latest
+ if(!navigator.onLine){
+  const complete=await offlineEdition().catch(()=>null)
+  if(complete)return complete
+ }
+ try{return await manifest(latest)}
+ catch(error){
+  if(error?.name==='OperationError')throw error
+  const complete=await offlineEdition()
+  if(complete)return complete
+  throw error
+ }
+}
+async function markComplete(c,ids){
+ // A partial update cannot invalidate the old offline copy. A tab using
+ // the fallback must not evict the update in progress.
+ if(entry!==latest||!ready)return
+ // A stale tab cannot evict the new edition. Commit only if the matching
+ // navigation shell has actually finished installing for this location.
+ const shell=new URL('./index.html',location.href).href
+ const installed=await caches.match(shell)
+ if(!installed||!(await installed.text()).includes("const latest='"+latest+"'"))return
+ try{localStorage.setItem(pin,entry)}catch{return}
+ const keep=new Set(ids.map(path))
+ const root=new URL('./d/',location.href).href
+ for(const r of await c.keys())if(r.url.startsWith(root)&&!keep.has(r.url)){
+  if(savedEntry()!==entry)return
+  await c.delete(r)
+ }
+}
+async function matches(buf,id){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',buf))
+ return Array.from(bytes.subarray(0,16),b=>b.toString(16).padStart(2,'0')).join('')===id
+}
+
 const inflight=new Map()
 async function getResponse(url){
  const c=await cache()
@@ -121,7 +183,7 @@ async function getResponse(url){
    const r=await fetch(url,{signal:ctl.signal,credentials:'omit',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer'})
    if(!r.ok||/text\/html/i.test(r.headers.get('content-type')))throw Error()
    const b=await r.arrayBuffer()
-   if(b.byteLength<29)throw Error()
+   if(b.byteLength<29||!await matches(b,url.slice(-36,-4)))throw Error()
    const response=new Response(b,{headers:{'Content-Type':'application/octet-stream'}})
    if(c)await c.put(url,response.clone()).catch(()=>{})
    return response
@@ -132,9 +194,15 @@ async function getResponse(url){
 async function take(id){
  if(!/^[a-f0-9]{32}$/.test(id))throw Error()
  const url=path(id)
- const buf=await (await getResponse(url)).arrayBuffer()
- try{return await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},currentKey,new Uint8Array(buf,12))}
- catch(e){await (await cache())?.delete(url).catch(()=>{});throw e}
+ let buf=await (await getResponse(url)).arrayBuffer()
+ // Only corrupted bytes need replacing. A mistyped ticket must leave an
+ // otherwise valid downloaded copy and the user's saved ticket intact.
+ if(!await matches(buf,id)){
+  await (await cache())?.delete(url)
+  buf=await (await getResponse(url)).arrayBuffer()
+  if(!await matches(buf,id))throw Error()
+ }
+ return crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},currentKey,new Uint8Array(buf,12))
 }
 function get(id){
  if(!inflight.has(id))inflight.set(id,take(id).finally(()=>inflight.delete(id)))
@@ -212,7 +280,10 @@ async function refresh(){
  const ids=[entry,...Object.keys(index.sizes)]
  const done=ids.filter(k=>saved.has(path(k))).length
  const mb=Math.ceil(ids.reduce((s,v)=>s+(saved.has(path(v))?0:index.sizes[v]||0),0)/1e6)
- if(done===ids.length)return report('整本画册已经存好。请保留完整链接，或在自己的设备上记住车票。','Saved for offline play. Keep the full invitation, or remember your ticket here.',true)
+ if(done===ids.length){
+  await markComplete(c,ids).catch(()=>{})
+  return report('整本画册已经存好。请保留完整链接，或在自己的设备上记住车票。','Saved for offline play. Keep the full invitation, or remember your ticket here.',true)
+ }
  report('玩过的画面会自动保存。点“修复离线包”再下载约 '+mb+' MB，就能离线玩整本。','Visited scenes save as you play. Use Repair to download the remaining '+mb+' MB for offline play.')
 }
 async function repair(){
@@ -266,8 +337,7 @@ function setup(callback){
  if('serviceWorker'in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async()=>{
    ready=true
-   const c=await cache(),wanted=new Set([entry,...Object.keys(index.sizes)].map(path))
-   if(c)for(const r of await c.keys())if(!wanted.has(r.url))await c.delete(r)
+   navigator.serviceWorker.addEventListener('controllerchange',()=>refresh().catch(()=>{}))
    refresh()
   }).catch(()=>refresh())
  }
@@ -328,9 +398,7 @@ async function begin(token){
    currentKey=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
   }else if(kept)currentKey=kept
   else return say('paste')
-  const compressed=await get(entry)
-  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'))
-  const {html,...meta}=await new Response(stream).json()
+  const {html,...meta}=await edition()
   index=meta
   say('start')
   if(token)try{sessionStorage.setItem(vault,token)}catch{}
@@ -339,7 +407,7 @@ async function begin(token){
   await openBook(html)
  }catch(e){
   if(e.name==='OperationError'){
-   try{sessionStorage.removeItem(vault)}catch{}
+   try{if(sessionStorage.getItem(vault)===token)sessionStorage.removeItem(vault)}catch{}
    if(!token&&remembered)await storeKey('delete').catch(()=>{})
    say('wrong')
   }else say('retry')
