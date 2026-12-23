@@ -22,11 +22,9 @@ main:before{content:'';display:block;height:8px;background:repeating-linear-grad
 article{padding:0 clamp(20px,6vw,40px) 29px;position:relative;margin-top:-23px}
 h1{font-family:"Songti SC","STSong",serif;font-size:clamp(28px,6vw,39px);letter-spacing:.04em;line-height:1.25;margin:0 0 12px}
 p{line-height:1.65;margin:0 auto 1em;max-width:24em;font-size:16px}
-form{margin:auto;max-width:390px}
-input,button{font:inherit;touch-action:manipulation}
-input{border:1px solid #bfbea8;color:#234237;border-radius:15px;background:#fffefa;padding:.68em .95em;display:block;width:100%;font-size:16px;margin-bottom:12px}
-#go,#again{background:#155746;border:0;border-radius:50px;padding:.6em 1.65em;color:white;font-weight:700;min-width:54%;box-shadow:0 3px 0 #10382e;cursor:pointer}
-#go:active,#again:active{transform:translateY(2px);box-shadow:none}
+button{font:inherit;touch-action:manipulation}
+#again{background:#155746;border:0;border-radius:50px;padding:.6em 1.65em;color:white;font-weight:700;min-width:54%;box-shadow:0 3px 0 #10382e;cursor:pointer}
+#again:active{transform:translateY(2px);box-shadow:none}
 #train:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px;height:29px}
 #train i{width:8px;height:8px;border-radius:50%;background:#c48235;animation:ride 1.15s ease-in-out infinite alternate}
 #train i+i{animation-delay:.3s}#train i+i+i{animation-delay:.6s}
@@ -35,81 +33,75 @@ input{border:1px solid #bfbea8;color:#234237;border-radius:15px;background:#fffe
 @media(max-height:525px) and (min-width:670px){#view{width:42%;float:left;aspect-ratio:.89}article{width:58%;margin:8px 0 0 auto;padding:10px 20px 18px}main{width:min(94vw,760px)}h1{font-size:28px}}
 </style></head><body>
 <main>
-<div id="top"><b id="label">一张家庭车票</b><button id="lang" hidden>English</button></div>
+<div id="top"><b id="label">家庭小剧场</b><button id="lang" hidden>English</button></div>
 <div id="view"><img src="./welcome.webp" alt=""></div>
 <article>
 <h1 id="title">叮叮，来我家！</h1>
 <p id="line" role="status" aria-live="polite">小电车正在来接你…</p>
 <div id="train" aria-hidden="true"><i></i><i></i><i></i></div>
-<form id="open" hidden><input id="link" aria-label="家庭邀请链接" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴完整邀请链接" maxlength="900">
-<button id="go" type="submit">进家门</button></form>
 <button id="again" hidden>再试一次</button>
 <noscript>请用支持 JavaScript 的浏览器打开。</noscript>
 </article>
 </main>
 <script>;(()=>{
 'use strict'
-const latest='a9b555344289e512d321c202f306081d',prior='5f76781e360b72867acdcb335635af81', by=id=>document.getElementById(id), vault='dd-ticket-1', files='dd-travel-files-1'
-let entry=latest
-let english=/^en\b/i.test(navigator.language), state='coming', currentKey, remembered=false
+const latest='4cccc003faf512e2bae51d89998402d4',prior='', by=id=>document.getElementById(id)
+let english=/^en\b/i.test(navigator.language), state='coming'
 let index={},loaded=false, sync=false, ready=false, statusCallback=()=>{},lastReport=null
+// This edition is built exclusively from published game assets. A fragment
+// from an older bookmark is neither a prerequisite nor a storage key.
+const initial=window.DecompressionStream?latest:'930da15d808ee0ea7412c1cbaea9ee0e'
+const files='dd-open-play-1'
+const path=id=>new URL('./play/'+id+'.bin',location.href).href
 const messages={
  coming:['小电车正在来接你…','Here comes the tram…'],
- paste:['请打开家人发来的完整邀请链接，或把链接粘贴在这里。','Open your invitation from the family, or paste the full link here.'],
- incomplete:['车票好像少了一截。请复制家人发来的完整链接，连同 # 后面的部分一起粘贴。','Part of the invitation is missing. Include everything after the # as well.'],
- wrong:['这张车票没能开门。请试试家人最近发来的完整链接。','This ticket didn’t open the door. Try the most recent invitation.'],
  slow:['画册还在路上，稍等一会儿…','Your storybook is on its way…'],
- retry:['这次没连上小电车。请看看网络，或用手机自带的浏览器再试一次。','We couldn’t reach the tram. Check your connection or try your main browser.'],
- old:['请用较新版本的 Safari、Chrome 或 Edge 打开这张车票。','Please open this ticket in a recent version of Safari, Chrome or Edge.'],
- start:['拿好车票，小电车出发啦！','Tickets ready. Off we go!']
+ retry:['画册没能打开。请检查网络，再试一次。','Check your connection and try again.'],
+ old:['请用新版 Safari、Chrome 或 Edge 打开游戏。','Please open the game in a recent browser.']
 }
 function say(s){
- state=s
  if(loaded)return
+ state=s
  const i=+english
  document.documentElement.lang=english?'en':'zh-Hans'
- by('label').textContent=['一张家庭车票','FAMILY TICKET'][i]
+ by('label').textContent=['家庭小剧场','FAMILY THEATRE'][i]
  by('title').textContent=['叮叮，来我家！','Ding Ding! Come over!'][i]
  by('lang').hidden=false
  by('lang').textContent=english?'中文':'English'
  by('line').textContent=messages[s][i]
- by('link').placeholder=['粘贴完整邀请链接','Paste the full invitation'][i]
- by('link').setAttribute('aria-label',by('link').placeholder)
- by('go').textContent=['进家门','Come in'][i]
  by('again').textContent=['再试一次','Try again'][i]
- by('open').hidden=!['wrong','incomplete','paste'].includes(s)
  by('again').hidden=s!=='retry'
- by('train').hidden=!['coming','slow','start'].includes(s)
+ by('train').hidden=!['coming','slow'].includes(s)
 }
 by('lang').onclick=()=>{english=!english;say(state)}
-let inMemory=''
-by('again').onclick=()=>inMemory?begin(inMemory):location.reload()
-by('open').onsubmit=e=>{
- e.preventDefault()
- let raw=by('link').value.trim()
- try{
-  if(/^[\w-]{43}$/.test(raw))raw='#'+raw
-  const u=new URL(raw,location.href)
-  if(u.origin!==location.origin||!/^#[\w-]{43}$/.test(u.hash))throw Error()
-  by('link').value=''
-  begin(u.hash.slice(1))
- }catch{say('incomplete')}
+by('again').onclick=()=>begin()
+function decodeAsset(buf){return buf}
+async function readBook(raw){
+ if(new Uint8Array(raw,0,1)[0]===123)return new Response(raw).json()
+ const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))
+ return new Response(stream).json()
 }
-const storeKey=(op,value)=>new Promise((resolve,reject)=>{
- const open=indexedDB.open(vault,1)
- open.onupgradeneeded=()=>open.result.createObjectStore('keys')
- open.onerror=open.onblocked=()=>reject(Error())
- open.onsuccess=()=>{
-  const db=open.result
-  try{
-   const tx=db.transaction('keys',op==='get'?'readonly':'readwrite'),s=tx.objectStore('keys')
-   const request=op==='get'?s.get('saved'):op==='put'?s.put(value,'saved'):s.delete('saved')
-   tx.oncomplete=()=>{db.close();resolve(request.result)}
-   tx.onerror=tx.onabort=()=>{db.close();reject(Error())}
-  }catch(e){db.close();reject(e)}
- }
-})
-const path=id=>new URL('./d/'+id+'.bin',location.href).href
+function options(){return ''}
+function setupAccess(){}
+function savedMessage(){
+ return report('画册存好了。下次打开这个网址，断网也能玩。','Saved. You can reopen this address offline.',true)
+}
+async function begin(){
+ if(loaded)return
+ if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ if(!window.crypto?.subtle)return say('old')
+ say('coming')
+ const slow=setTimeout(()=>say('slow'),4300)
+ try{
+  const {html,...meta}=await edition()
+  index=meta
+  for(const ref of index.warm)file(ref).catch(()=>{})
+  await openBook(html)
+ }catch{say('retry')}
+ finally{clearTimeout(slow)}
+}
+
+let entry=initial
 const cache=async()=>{try{return await caches.open(files)}catch{return null}}
 
 
@@ -117,18 +109,14 @@ const pin=files+':ready:'+location.pathname.replace(/index\.html$/,'')
 function savedEntry(){
  try{return localStorage.getItem(pin)||prior}catch{return prior}
 }
-// Only a manifest authenticated with the invitation can supply a document
-// or a file list. The marker itself holds an opaque ID, never a ticket.
 async function manifest(id){
- const raw=await get(id)
- const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))
- const book=await new Response(stream).json()
+ const book=await readBook(await get(id))
  if(typeof book.html!=='string'||!book.sizes||!book.assets)throw Error()
  return book
 }
 async function offlineEdition(){
  const id=savedEntry()
- if(!id||id===latest||!/^[a-f0-9]{32}$/.test(id))return
+ if(!id||id===initial||!/^[a-f0-9]{32}$/.test(id))return
  const c=await cache()
  if(!c||!await c.match(path(id)))return
  const book=await manifest(id),names=new Set((await c.keys()).map(r=>r.url))
@@ -137,12 +125,12 @@ async function offlineEdition(){
  return book
 }
 async function edition(){
- entry=latest
+ entry=initial
  if(!navigator.onLine){
   const complete=await offlineEdition().catch(()=>null)
   if(complete)return complete
  }
- try{return await manifest(latest)}
+ try{return await manifest(initial)}
  catch(error){
   if(error?.name==='OperationError')throw error
   const complete=await offlineEdition()
@@ -153,7 +141,7 @@ async function edition(){
 async function markComplete(c,ids){
  // A partial update cannot invalidate the old offline copy. A tab using
  // the fallback must not evict the update in progress.
- if(entry!==latest||!ready)return
+ if(entry!==initial||!ready)return
  // A stale tab cannot evict the new edition. Commit only if the matching
  // navigation shell has actually finished installing for this location.
  const shell=new URL('./index.html',location.href).href
@@ -161,7 +149,7 @@ async function markComplete(c,ids){
  if(!installed||!(await installed.text()).includes("const latest='"+latest+"'"))return
  try{localStorage.setItem(pin,entry)}catch{return}
  const keep=new Set(ids.map(path))
- const root=new URL('./d/',location.href).href
+ const root=new URL('.',path(entry)).href
  for(const r of await c.keys())if(r.url.startsWith(root)&&!keep.has(r.url)){
   if(savedEntry()!==entry)return
   await c.delete(r)
@@ -175,7 +163,7 @@ async function matches(buf,id){
 const inflight=new Map()
 async function getResponse(url){
  const c=await cache()
- const had=await c?.match(url)
+ const had=await c?.match(url).catch(()=>null)
  if(had)return had
  for(let i=0;i<3;i++){
   const ctl=new AbortController(),alarm=setTimeout(()=>ctl.abort(),i?31000:17000)
@@ -195,14 +183,13 @@ async function take(id){
  if(!/^[a-f0-9]{32}$/.test(id))throw Error()
  const url=path(id)
  let buf=await (await getResponse(url)).arrayBuffer()
- // Only corrupted bytes need replacing. A mistyped ticket must leave an
- // otherwise valid downloaded copy and the user's saved ticket intact.
+ // Evict only the damaged response, then retry the original URL.
  if(!await matches(buf,id)){
   await (await cache())?.delete(url)
   buf=await (await getResponse(url)).arrayBuffer()
   if(!await matches(buf,id))throw Error()
  }
- return crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},currentKey,new Uint8Array(buf,12))
+ return decodeAsset(buf)
 }
 function get(id){
  if(!inflight.has(id))inflight.set(id,take(id).finally(()=>inflight.delete(id)))
@@ -264,14 +251,6 @@ function locale(){return typeof DDUILang!=='undefined'?DDUILang.en():english}
 function report(c,e,ok=false){
  lastReport=[c,e,ok];statusCallback({text:locale()?e:c,ready:ok})
 }
-function label(){
- const b=by('dd-ticket-action')
- if(b)b.textContent=remembered?(locale()?'Forget on this device':'从这台设备移除车票'):(locale()?'Remember this device':'在这台设备记住车票')
-}
-function options(){
- const en=locale()
- return '<div class="dpn-note"><p>'+(en?'Keep your ticket only on your own device. Anyone with the full link can open this story.':'只有自己的设备才适合记住车票。拿到完整链接的人都能打开这本画册。')+'</p><button type="button" id="dd-ticket-action">'+(remembered?(en?'Forget on this device':'从这台设备移除车票'):(en?'Remember this device':'在这台设备记住车票'))+'</button></div>'
-}
 async function refresh(){
  if(sync)return
  const c=await cache()
@@ -282,7 +261,7 @@ async function refresh(){
  const mb=Math.ceil(ids.reduce((s,v)=>s+(saved.has(path(v))?0:index.sizes[v]||0),0)/1e6)
  if(done===ids.length){
   await markComplete(c,ids).catch(()=>{})
-  return report('整本画册已经存好。请保留完整链接，或在自己的设备上记住车票。','Saved for offline play. Keep the full invitation, or remember your ticket here.',true)
+  return savedMessage()
  }
  report('玩过的画面会自动保存。点“修复离线包”再下载约 '+mb+' MB，就能离线玩整本。','Visited scenes save as you play. Use Repair to download the remaining '+mb+' MB for offline play.')
 }
@@ -317,23 +296,7 @@ async function repair(){
 }
 function setup(callback){
  statusCallback=callback
- document.addEventListener('click',async e=>{
-  if(e.target.id!=='dd-ticket-action')return
-  const b=e.target
-  b.disabled=true
-  try{
-   if(remembered){
-    await storeKey('delete');remembered=false
-    try{sessionStorage.removeItem(vault)}catch{}
-    report('车票已移除。关掉这一页后，请用完整链接重新打开。','Ticket removed. After closing, open the full invitation to return.')
-   }else{
-    await storeKey('put',currentKey);remembered=true
-    report('车票存在这台设备上了。','This device now remembers your ticket.',true)
-   }
-   label()
-  }catch{report('这里无法保存车票。请保留原链接。','Unable to save. Please keep your invitation.')}
-  finally{b.disabled=false}
- })
+ setupAccess()
  if('serviceWorker'in navigator){
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async()=>{
    ready=true
@@ -379,42 +342,7 @@ async function openBook(body){
   el.remove()
  }
 }
-async function begin(token){
- if(loaded)return
- if(token){
-  inMemory=token
-  history.replaceState(null,'',location.pathname)
- }
- if(!window.crypto?.subtle||!window.DecompressionStream)return say('old')
- say('coming')
- const slow=setTimeout(()=>say('slow'),4300)
- try{
-  if(token&&!/^[\w-]{43}$/.test(token))return say('incomplete')
-  const kept=await Promise.race([storeKey('get').catch(()=>null),new Promise(r=>setTimeout(r,1100))])
-  remembered=!!kept
-  if(!token&&!kept){try{token=sessionStorage.getItem(vault)}catch{}}
-  if(token){
-   const raw=Uint8Array.from(atob(token.replace(/-/g,'+').replace(/_/g,'/')+'='),i=>i.charCodeAt(0))
-   currentKey=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
-  }else if(kept)currentKey=kept
-  else return say('paste')
-  const {html,...meta}=await edition()
-  index=meta
-  say('start')
-  if(token)try{sessionStorage.setItem(vault,token)}catch{}
-  inMemory=''
-  for(const ref of index.warm)file(ref).catch(()=>{})
-  await openBook(html)
- }catch(e){
-  if(e.name==='OperationError'){
-   try{if(sessionStorage.getItem(vault)===token)sessionStorage.removeItem(vault)}catch{}
-   if(!token&&remembered)await storeKey('delete').catch(()=>{})
-   say('wrong')
-  }else say('retry')
- }finally{clearTimeout(slow)}
-}
-begin(location.hash.slice(1))
+begin()
 })()
-
 </script>
 </body></html>
