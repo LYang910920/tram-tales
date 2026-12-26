@@ -1,5 +1,5 @@
 'use strict'
-const version='dd-journey-e8c627560fc6f873'
+const version='dd-journey-069eb7ea326c2c01'
 const shell=['./index.html',...["apple-180.png","icon-192.png","icon-512.png","manifest.webmanifest","welcome.webp"]]
 const home=new URL('./index.html',self.location).href
 const paths=new Set(shell.map(p=>new URL(p,self.location).href))
